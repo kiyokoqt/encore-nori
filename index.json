@@ -1,0 +1,32 @@
+{
+  "plugins": [
+    {
+      "id": "io.github.kiyokoqt.encore",
+      "name": "Encore by Kiyoko",
+      "about": "YouTube Music with Premium audio preference and standard fallback.",
+      "category": "service",
+      "points": [
+        "provider"
+      ],
+      "net": [
+        "music.youtube.com",
+        "www.youtube.com",
+        "accounts.youtube.com",
+        "s.youtube.com",
+        "*.googlevideo.com",
+        "i.ytimg.com",
+        "yt3.googleusercontent.com",
+        "lh3.googleusercontent.com"
+      ],
+      "versions": [
+        {
+          "version": "0.2.1",
+          "api": 8,
+          "released": "2026-12-11",
+          "url": "https://github.com/kiyokoqt/encore-nori/releases/download/encore-0.2.1/encore-0.2.1.noriplugin",
+          "sha256": "15bb663f2d8aadd88d18f3d41fbb052db512b0e16c0b5ef51e4a49aa501ae804"
+        }
+      ]
+    }
+  ]
+}
