@@ -1,0 +1,74 @@
+diff --git a/youtube-music/src/lib.rs b/youtube-music/src/lib.rs
+index 029612c..1e5d7e2 100644
+--- a/youtube-music/src/lib.rs
++++ b/youtube-music/src/lib.rs
+@@ -24,7 +24,7 @@ use host::{block, Host, Nori, Wire};
+ 
+ /// Prefix of every YouTube id in nori (songs, albums, artists, playlists): nori's stream store and
+ /// cover cache are shared by all profiles.
+-const ID_PREFIX: &str = "yt-";
++const ID_PREFIX: &str = "ytpremium5-";
+ 
+ /// Songs fetched ahead of the one playing: each costs a player request and a whole download.
+ const AHEAD: u32 = 1;
+@@ -384,7 +384,42 @@ impl<H: Host + Sync> YouTube<H> {
+         if let Some(s) = self.open.streams.get(video, now) {
+             return Ok(s);
+         }
+-        let s = block(self.open.api.player(&Wire(&self.host), video)).map_err(error)?;
++        let wire = Wire(&self.host);
++        let api = &self.open.api;
++        let tv = block(api.tv_player(&wire, video));
++        self.host.log(&format!("TVHTML5 {video}: {}", match &tv {
++            Ok(stream) => format!("direct 774={}, 141={}", stream.formats.iter().any(|f| f.itag == 774), stream.formats.iter().any(|f| f.itag == 141)),
++            Err(yt::Error::Status(status)) => format!("HTTP {status}"),
++            Err(yt::Error::Unplayable(reason)) => reason.clone(),
++            Err(_) => "no response".into(),
++        }));
++        let from_tv = |itag| {
++            let stream = tv.as_ref().ok()?;
++            let format = stream.formats.iter().find(|format| format.itag == itag)?.clone();
++            Some(yt::Stream { format, formats: stream.formats.clone(), expires_in: stream.expires_in })
++        };
++        let premium = |itag| from_tv(itag).map_or_else(
++            || block(api.premium_probe(&wire, video, itag)),
++            Ok,
++        );
++        let s = premium(774)
++            .or_else(|err| {
++                self.host.log(&format!("Premium 774 unavailable for {video}: {}", error(err).detail));
++                premium(141)
++            })
++            .or_else(|err| {
++                self.host.log(&format!("Premium 141 unavailable for {video}: {}", error(err).detail));
++                block(api.player(&wire, video)).and_then(|mut stream| {
++                stream.format = stream.formats.iter()
++                    .filter(|format| !matches!(format.itag, 774 | 141))
++                    .filter(|format| (format.mime.starts_with("audio/webm") && format.mime.contains("opus"))
++                        || format.mime.starts_with("audio/mp4"))
++                    .max_by_key(|format| format.bit_rate)
++                    .cloned()
++                    .ok_or_else(|| yt::Error::Unplayable("No playable standard audio stream".into()))?;
++                Ok(stream)
++                })
++            }).map_err(error)?;
+         self.host.log(&format!("YouTube stream of {video}: itag {}, {}", s.format.itag, s.format.mime));
+         self.open.streams.keep(video, s.clone(), now);
+         Ok(s)
+@@ -620,7 +655,7 @@ const MANIFEST: Manifest = Manifest {
+     // makes when asked, a few hundred milliseconds later.
+     cover_sizes: &[226, 544, 1200],
+     song_link: Some(SongLink { ids: ID_PREFIX, url: "https://music.youtube.com/watch?v={id}" }),
+-    ..Manifest::new("fm.nori.youtube-music")
++    ..Manifest::new("io.github.kiyokoqt.encore")
+ };
+ 
+ nori_plugin_sdk::plugin!(YouTube, MANIFEST, provider);
+diff --git a/youtube-music/strings/en.toml b/youtube-music/strings/en.toml
+index 7f51c5b..d60af4e 100644
+--- a/youtube-music/strings/en.toml
++++ b/youtube-music/strings/en.toml
+@@ -1,2 +1,2 @@
+-name = "YouTube Music"
++name = "Encore by Kiyoko"
+ about = "Search and play YouTube Music. Best effort: YouTube can stop it working at any time. Sign in with Google to see your own Home, your library and your likes."

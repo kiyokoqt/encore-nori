@@ -1,0 +1,13 @@
+diff --git a/crates/plugin-sdk/src/manifest.rs b/crates/plugin-sdk/src/manifest.rs
+index f070b93..45f49ff 100644
+--- a/crates/plugin-sdk/src/manifest.rs
++++ b/crates/plugin-sdk/src/manifest.rs
+@@ -403,7 +403,7 @@ impl<const N: usize> Out<N> {
+ /// Writes `m` with its version and extension points, or with `N` = 0 only counts the bytes.
+ const fn write<const N: usize>(m: &Manifest, version: &str, points: u32) -> Out<N> {
+     let mut o = Out { bytes: [0; N], at: 0 };
+-    o = o.byte(FORMAT).str(m.id).str(version).u32(if m.pipes.is_empty() { API_WITHOUT_PIPES } else { API }).u32(points);
++    o = o.byte(FORMAT).str(m.id).str(version).u32(API).u32(points);
+     o = o.byte(match m.stage {
+         None => 0,
+         Some(Slot::Song) => 1,
