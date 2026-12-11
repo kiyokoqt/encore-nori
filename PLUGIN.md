@@ -6,4 +6,4 @@ Enable Encore under Settings → Plugins. Then go to Settings → Profiles, choo
 
 Encore is an independent community plugin. Playback Details in stock Nori shows the codec and bitrate. Nori's diagnostic log also records the itag.
 
-The initial target is Nori 1.3.3 on Android with plugin API 8. YouTube player changes may require a fresh plugin build.
+The initial target is Nori 1.3.3 on Android with plugin API 8. Encore fetches the active YouTube player script on demand. The package ships without a copy of that script.

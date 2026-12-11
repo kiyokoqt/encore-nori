@@ -7,7 +7,7 @@ index 029612c..1e5d7e2 100644
  /// Prefix of every YouTube id in nori (songs, albums, artists, playlists): nori's stream store and
  /// cover cache are shared by all profiles.
 -const ID_PREFIX: &str = "yt-";
-+const ID_PREFIX: &str = "ytpremium5-";
++const ID_PREFIX: &str = "ytencore-";
  
  /// Songs fetched ahead of the one playing: each costs a player request and a whole download.
  const AHEAD: u32 = 1;

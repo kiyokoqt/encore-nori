@@ -37,10 +37,9 @@ def checkout(path, repository, ref):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--version", default="0.1.0")
+    parser.add_argument("--version", default="0.2.1")
     parser.add_argument("--wasi-sdk", required=True, type=Path)
     parser.add_argument("--output", default=ROOT / "dist", type=Path)
-    parser.add_argument("--include", action="append", default=[], help="Also prepare an observed YouTube player ID")
     parser.add_argument("--download-base", help="Optional HTTPS URL for the directory hosting the package")
     args = parser.parse_args()
     if not re.fullmatch(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)", args.version):
@@ -85,22 +84,26 @@ def main():
         # The stock plugin icon belongs to the upstream provider. Nori will draw its default icon.
         (crate / "icon.png").rename(work / "upstream-icon.png")
 
-        versions = [word for player in args.include for word in ("--include", player)]
-        run(sys.executable, str(ROOT / "tools/refresh-player.py"), str(library), *versions)
         env = {
             **os.environ,
             "NORI_QUICKJS_DIR": str(quickjs),
             "CC_wasm32_wasip2": str(wasi / "bin/clang"),
             "AR_wasm32_wasip2": str(wasi / "bin/llvm-ar"),
         }
+        # Upstream pack.py always reads the result from its workspace target directory.
+        if target := env.get("CARGO_TARGET_DIR"):
+            target_dir = Path(target).resolve()
+            target_dir.mkdir(parents=True, exist_ok=True)
+            (plugins / "target").symlink_to(target_dir, target_is_directory=True)
+            env["CARGO_TARGET_DIR"] = str(target_dir)
         run(sys.executable, "tools/pack.py", "youtube-music", cwd=plugins, env=env)
         source = plugins / "dist" / f"youtube-music-{args.version}.noriplugin"
         filename = f"encore-{args.version}.noriplugin"
         package = source.read_bytes()
         with zipfile.ZipFile(source) as archive:
             manifest_bytes = archive.read("plugin.wasm")
-            assert archive.testzip() is None
-            assert PLUGIN_ID.encode() in manifest_bytes
+            if archive.testzip() is not None or PLUGIN_ID.encode() not in manifest_bytes:
+                raise RuntimeError("Built package failed integrity or plugin identity validation")
         (output / filename).write_bytes(package)
         url = f"{args.download_base.rstrip('/')}/{filename}" if args.download_base else filename
         index = {"plugins": [{
